@@ -1,0 +1,61 @@
+name: MLflow CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      GDRIVE_CREDENTIALS: ${{ secrets.GDRIVE_CREDENTIALS }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+      CSV_URL: "MLProject/diabetes_preprocessing.csv"
+
+    steps:
+      # 1. Checkout repository
+      - uses: actions/checkout@v3
+
+      # 2. Set up Python 3.11.0
+      - name: Set up Python 3.11.0
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11.0"
+
+      # 3. Check CSV environment variable
+      - name: Check Env
+        run: echo $CSV_URL
+
+      # 4. Install MLflow dan Dagshub
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install mlflow==2.19.0 dagshub==0.3.15
+
+      # 5. Run MLflow project lokal (tanpa HTTP server)
+      - name: Run MLflow project
+        run: |
+          # Gunakan file-based tracking URI
+          export MLFLOW_TRACKING_URI=file://$GITHUB_WORKSPACE/mlruns
+
+      # 6. Ambil latest run_id dari folder mlruns
+      - name: Get latest MLflow run_id
+        run: |
+          RUN_ID=$(ls -td mlruns/0/*/ | head -n 1 | cut -d'/' -f3)
+          echo "RUN_ID=$RUN_ID" >> $GITHUB_ENV
+          echo "Latest run_id: $RUN_ID"
+
+      # 7. Install Python dependencies tambahan
+      - name: Install additional Python dependencies
+        run: |
+          pip install --upgrade google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client
+
+      # 8. Upload model artifact ke Google Drive
+      - name: Upload mlruns to Google Drive
+        run: |
+          python MLProject/upload_to_gdrive.py
