@@ -1,0 +1,9 @@
+name: diabetes-workflow
+
+conda_env: conda.yaml
+
+entry_points:
+  main:
+    parameters:
+      dataset: {type: string, default: "diabetes_preprocessing.csv"}
+    command: "python modelling.py --dataset {dataset}"
